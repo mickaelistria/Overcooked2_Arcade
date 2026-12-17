@@ -39,14 +39,18 @@ namespace Overcooked2_NotifyInteractable {
 				return;
 			}
 			var p = __instance.ControlScheme.Player;
-			char player = p switch {
+			// with Raspberry, we could have 1 controller emulating 2 gamepads,
+			// and have Overcooked set 2 players per (split) gamepad.
+			// But so far, it's still simpler to have only 1 gamepad and 1 player
+			// per controller.
+			char playerOnController = '0';
+			char controller = p switch {
 				PlayerInputLookup.Player.One => '0',
 				PlayerInputLookup.Player.Two => '1',
 				PlayerInputLookup.Player.Three => '2',
 				PlayerInputLookup.Player.Four => '3',
 				_ => '9'
 			};
-			Plugin.Logger.LogInfo(player);
 			char action = 'N';
 			if (_participantCmptAfter != null) {
 				var name = _participantCmptAfter.ToString().ToLower();
@@ -60,15 +64,14 @@ namespace Overcooked2_NotifyInteractable {
 					Plugin.Logger.LogInfo("Unknown action: " + name);
 				}
 			}
-			Plugin.Logger.LogInfo(action);
-			if (Plugin.filePrefix != null && File.Exists(Plugin.filePrefix.Value + player)) {
+			if (Plugin.filePrefix != null && File.Exists(Plugin.filePrefix.Value + controller)) {
 				try {
 					// create a (write only) new filestream everytime to avoid sharing buffer
-					using (FileStream stream = new FileStream(Plugin.filePrefix.Value + player, FileMode.Open, FileAccess.Write, FileShare.Read, 1)) {
-						stream.WriteByte((byte)player);
+					using (FileStream stream = new FileStream(Plugin.filePrefix.Value + controller, FileMode.Open, FileAccess.Write, FileShare.Read, 1)) {
+						stream.WriteByte((byte)playerOnController);
 						stream.WriteByte((byte)action);
 					}
-					Plugin.Logger.LogInfo("wrote " + player.ToString() + action.ToString());
+					Plugin.Logger.LogInfo("wrote " + playerOnController + action.ToString() + " to " + Plugin.filePrefix.Value + controller);
 				} catch (System.Exception e) {
 					Plugin.Logger.LogError(e);
 				}
